@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ClinicFlow
 
-## Getting Started
+ClinicFlow is a website and appointment-request system for independent dental clinics. Each deployment has two parts:
 
-First, run the development server:
+- **Public clinic website**: home, about, treatments, doctors, gallery, testimonials, contact, WhatsApp, appointment request form, privacy policy and terms.
+- **Secure admin dashboard** (`/admin`): staff sign-in, enquiry overview, appointment list with search and filters, detail view, status changes, internal notes, protected deletion, profile and password settings.
+
+All clinic content comes from the database (`clinics`, `services`, `doctors`, `clinic_gallery`, `testimonials`), so a new clinic is a new row plus a deployment with a different `CLINIC_SLUG`. Data isolation between clinics is enforced in PostgreSQL with Row Level Security.
+
+## Stack
+
+Next.js 16 (App Router, TypeScript strict), React 19, Tailwind CSS 4, Lucide icons, Framer Motion, Zod 4, Supabase (Postgres, Auth, Storage), Vercel. Tests: Vitest (unit and integration against a real Supabase) and Playwright (end-to-end).
+
+## Quick start (local)
+
+Requirements: Node 20.9+, Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npx supabase start            # local Postgres, Auth and Storage; applies migrations and seed data
+cp .env.example .env.local    # fill in the values printed by `supabase start` (see docs/SETUP.md)
+npm run admin:provision -- --email you@example.com --clinic demo-dental --role OWNER
+npm run dev                   # http://localhost:3000, admin at /admin
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Documentation
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Document | Contents |
+| --- | --- |
+| [docs/SETUP.md](docs/SETUP.md) | Supabase project, migrations, auth, storage, environment variables, GitHub, Vercel deployment, first admin |
+| [docs/SECURITY.md](docs/SECURITY.md) | Architecture, RLS policies, threat model, controls, data retention and deletion |
+| [docs/TESTING.md](docs/TESTING.md) | How to run every check, and the latest results |
+| [docs/DEMO-GUIDE.md](docs/DEMO-GUIDE.md) | A short script for demonstrating ClinicFlow to a clinic |
+| [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md) | What is not in version one, and open issues |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project layout
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/app/(site)/        public website pages
+src/app/admin/         login, password reset, dashboard (protected)
+src/app/api/appointments/route.ts   public enquiry endpoint
+src/app/auth/confirm/  email link verification (password reset, invites)
+src/lib/               env validation, Supabase clients, auth helpers, data access, validation schemas
+src/proxy.ts           per-request CSP nonce and admin session refresh
+supabase/migrations/   schema, RLS policies, storage policies
+supabase/seed.sql      clearly labelled demonstration clinic
+scripts/               admin provisioning, access removal, bundle secret scan
+tests/                 unit, integration (RLS, tenant isolation, API) and e2e
+```
