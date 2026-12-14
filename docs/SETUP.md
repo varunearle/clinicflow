@@ -12,11 +12,11 @@ Everything below uses free tiers (Supabase Free, Vercel Hobby). No paid service 
 
 Migrations live in `supabase/migrations/` and must be applied in order:
 
-| File | Purpose |
-| --- | --- |
-| `20261214000001_core_schema.sql` | Tables, constraints, indexes, timestamps |
+| File                              | Purpose                                                                           |
+| --------------------------------- | --------------------------------------------------------------------------------- |
+| `20261214000001_core_schema.sql`  | Tables, constraints, indexes, timestamps                                          |
 | `20261214000002_rls_policies.sql` | Row Level Security, grants, helper functions, rate-limit function, stats function |
-| `20261214000003_storage.sql` | Storage buckets with size and MIME limits, storage policies |
+| `20261214000003_storage.sql`      | Storage buckets with size and MIME limits, storage policies                       |
 
 Option A, Supabase CLI (recommended):
 
@@ -61,15 +61,15 @@ Objects must be stored at `<clinic_id>/<filename>`. Only OWNER and ADMIN users o
 
 ## 5. Environment variables
 
-| Variable | Secret? | Where to get it |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | No | Supabase > Project Settings > API > Project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No (public by design, protected by RLS) | Supabase > Project Settings > API > anon / publishable key |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Yes** | Supabase > Project Settings > API > service_role / secret key. Server only. |
-| `CLINIC_SLUG` | No | The `slug` of the clinic this deployment shows, e.g. `demo-dental` |
-| `NEXT_PUBLIC_SITE_URL` | No | Your public URL, e.g. `https://clinicflow-demo.vercel.app` |
-| `RATE_LIMIT_SALT` | **Yes** | Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-| `ALLOW_INTERNATIONAL_PHONES` | No | `true` to accept `+country` numbers in addition to Indian mobiles |
+| Variable                        | Secret?                                 | Where to get it                                                                      |
+| ------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_SUPABASE_URL`      | No                                      | Supabase > Project Settings > API > Project URL                                      |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No (public by design, protected by RLS) | Supabase > Project Settings > API > anon / publishable key                           |
+| `SUPABASE_SERVICE_ROLE_KEY`     | **Yes**                                 | Supabase > Project Settings > API > service_role / secret key. Server only.          |
+| `CLINIC_SLUG`                   | No                                      | The `slug` of the clinic this deployment shows, e.g. `demo-dental`                   |
+| `NEXT_PUBLIC_SITE_URL`          | No                                      | Your public URL, e.g. `https://clinicflow-demo.vercel.app`                           |
+| `RATE_LIMIT_SALT`               | **Yes**                                 | Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `ALLOW_INTERNATIONAL_PHONES`    | No                                      | `true` to accept `+country` numbers in addition to Indian mobiles                    |
 
 Locally these go in `.env.local` (git-ignored). Never commit real values.
 
@@ -111,11 +111,11 @@ The script creates the account with a random temporary password and prints it **
 
 Roles:
 
-| Role | Can do |
-| --- | --- |
-| STAFF | View appointments and notes, change status, edit notes |
+| Role  | Can do                                                                           |
+| ----- | -------------------------------------------------------------------------------- |
+| STAFF | View appointments and notes, change status, edit notes                           |
 | ADMIN | Everything STAFF can, plus delete appointments and edit clinic content and media |
-| OWNER | Everything ADMIN can, plus see the clinic's team list |
+| OWNER | Everything ADMIN can, plus see the clinic's team list                            |
 
 Revoke access: `node --env-file=... scripts/remove-admin.mjs --email staff@clinic.com --clinic demo-dental [--delete-user]`.
 

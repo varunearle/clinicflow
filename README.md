@@ -25,13 +25,13 @@ npm run dev                   # http://localhost:3000, admin at /admin
 
 ## Documentation
 
-| Document | Contents |
-| --- | --- |
-| [docs/SETUP.md](docs/SETUP.md) | Supabase project, migrations, auth, storage, environment variables, GitHub, Vercel deployment, first admin |
-| [docs/SECURITY.md](docs/SECURITY.md) | Architecture, RLS policies, threat model, controls, data retention and deletion |
-| [docs/TESTING.md](docs/TESTING.md) | How to run every check, and the latest results |
-| [docs/DEMO-GUIDE.md](docs/DEMO-GUIDE.md) | A short script for demonstrating ClinicFlow to a clinic |
-| [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md) | What is not in version one, and open issues |
+| Document                                               | Contents                                                                                                   |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| [docs/SETUP.md](docs/SETUP.md)                         | Supabase project, migrations, auth, storage, environment variables, GitHub, Vercel deployment, first admin |
+| [docs/SECURITY.md](docs/SECURITY.md)                   | Architecture, RLS policies, threat model, controls, data retention and deletion                            |
+| [docs/TESTING.md](docs/TESTING.md)                     | How to run every check, and the latest results                                                             |
+| [docs/DEMO-GUIDE.md](docs/DEMO-GUIDE.md)               | A short script for demonstrating ClinicFlow to a clinic                                                    |
+| [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md) | What is not in version one, and open issues                                                                |
 
 ## Project layout
 
