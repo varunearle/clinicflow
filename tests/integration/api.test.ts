@@ -49,6 +49,8 @@ async function rowsFor(phone: string) {
 }
 
 beforeAll(async () => {
+  // Start from clean rate-limit counters (local test database only).
+  await service.from("rate_limits").delete().neq("key", "");
   const { data } = await service.from("services").select("id").eq("clinic_id", DEMO_CLINIC_ID).limit(1).single();
   serviceId = data!.id;
 });
@@ -128,9 +130,16 @@ describe("POST /api/appointments", () => {
   it("rate limits repeated requests from one client", async () => {
     const ip = `192.0.2.${Math.floor(Math.random() * 250)}`;
     const statuses: number[] = [];
-    for (let i = 0; i < 7; i++) statuses.push((await post(payload({ phone: "1" }), { ip })).status);
-    expect(statuses.slice(0, 5).every((s) => s === 400)).toBe(true);
+    for (let i = 0; i < 7; i++) statuses.push((await post(payload(), { ip })).status);
+    expect(statuses.slice(0, 5)).toEqual([201, 201, 201, 201, 201]);
     expect(statuses.slice(5)).toEqual([429, 429]);
+  });
+
+  it("limits enquiries per phone number even across different clients", async () => {
+    const phone = randomPhone();
+    const statuses: number[] = [];
+    for (let d = 3; d < 7; d++) statuses.push((await post(payload({ phone, preferredDate: futureDate(d) }))).status);
+    expect(statuses).toEqual([201, 201, 201, 429]);
   });
 
   it("only accepts POST", async () => {

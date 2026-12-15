@@ -42,6 +42,61 @@ describe("anonymous visitors", () => {
     expect((await anon().rpc("check_rate_limit", { p_key: "x", p_limit: 1, p_window_seconds: 60 })).error).not.toBeNull();
   });
 
+  it("can only use the fixed rate-limit buckets", async () => {
+    expect((await anon().rpc("rate_limit_hit", { p_bucket: "login", p_identifier: `t-${Date.now()}` })).data).toBe(true);
+    expect((await anon().rpc("rate_limit_hit", { p_bucket: "anything", p_identifier: "x" })).error).not.toBeNull();
+  });
+
+  it("cannot provision staff accounts or read server secrets", async () => {
+    const { error } = await anon().rpc("provision_staff_user", {
+      p_email: `x-${Date.now()}@test.clinicflow.invalid`,
+      p_password: "Password12345",
+      p_clinic_slug: "demo-dental",
+      p_role: "OWNER",
+    });
+    expect(error).not.toBeNull();
+    expect(
+      (
+        await f.aOwner.client.rpc("provision_staff_user", {
+          p_email: `y-${Date.now()}@test.clinicflow.invalid`,
+          p_password: "Password12345",
+          p_clinic_slug: "demo-dental",
+          p_role: "OWNER",
+        })
+      ).error,
+    ).not.toBeNull();
+    // The private schema is not exposed through the Data API.
+    expect(
+      (
+        await anon()
+          .schema("private" as "public")
+          .from("app_secrets" as "clinics")
+          .select("*")
+      ).error,
+    ).not.toBeNull();
+  });
+
+  it("submit_appointment validates input, forces status NEW and rejects other clinics' services", async () => {
+    const phone = `+9198${Math.floor(10000000 + Math.random() * 89999999)}`;
+    const base = {
+      p_clinic_slug: f.A.slug,
+      p_patient_name: "Rpc Tester",
+      p_phone: phone,
+      p_email: "",
+      p_service_id: f.A.serviceId,
+      p_preferred_date: futureDate(4),
+      p_preferred_time: "MORNING",
+      p_message: "",
+      p_client_key: `rpc-${Date.now()}`,
+    };
+    expect((await anon().rpc("submit_appointment", { ...base, p_phone: "12345" })).data).toBe("invalid");
+    expect((await anon().rpc("submit_appointment", { ...base, p_preferred_date: "2000-01-01" })).data).toBe("invalid");
+    expect((await anon().rpc("submit_appointment", { ...base, p_service_id: f.B.serviceId })).data).toBe("invalid_service");
+    expect((await anon().rpc("submit_appointment", base)).data).toBe("created");
+    const { data: rows } = await service.from("appointments").select("status, clinic_id, admin_notes").eq("phone", phone);
+    expect(rows).toEqual([{ status: "NEW", clinic_id: f.A.id, admin_notes: null }]);
+  });
+
   it("cannot see inactive doctors/services or unapproved testimonials", async () => {
     await service.from("doctors").insert({ clinic_id: f.A.id, name: "Hidden Doctor", is_active: false });
     await service.from("testimonials").insert({ clinic_id: f.A.id, patient_display_name: "X", content: "Unapproved review text" });
@@ -246,6 +301,16 @@ describe("storage policies", () => {
 });
 
 describe("authentication hardening", () => {
+  it("the Admin API cannot create users outside provision_staff_user (sign-up lockdown trigger)", async () => {
+    const { data, error } = await service.auth.admin.createUser({
+      email: `bypass-${Date.now()}@test.clinicflow.invalid`,
+      password: "Password12345",
+      email_confirm: true,
+    });
+    expect(error).not.toBeNull();
+    expect(data.user).toBeNull();
+  });
+
   it("public sign-up is disabled (admins are provisioned only)", async () => {
     const { data, error } = await anon().auth.signUp({ email: `self-${Date.now()}@test.clinicflow.invalid`, password: "Password12345" });
     expect(error).not.toBeNull();

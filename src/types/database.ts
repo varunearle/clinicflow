@@ -197,8 +197,17 @@ isOneToOne: false
 "is_clinic_member":
 { Args: { "p_clinic_id": string }; Returns: boolean
                            },
+"provision_staff_user":
+{ Args: { "p_clinic_slug": string,"p_email": string,"p_password": string,"p_role"?: Database["public"]['Enums']["clinic_role"] }; Returns: string
+                           },
+"rate_limit_hit":
+{ Args: { "p_bucket": string,"p_identifier": string }; Returns: boolean
+                           },
 "storage_clinic_id":
 { Args: { "p_name": string }; Returns: string
+                           },
+"submit_appointment":
+{ Args: { "p_client_key": string,"p_clinic_slug": string,"p_email": string,"p_message": string,"p_patient_name": string,"p_phone": string,"p_preferred_date": string,"p_preferred_time": string,"p_service_id": string }; Returns: string
                            }
           }
           Enums: {

@@ -1,7 +1,6 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { createAppointmentSchema } from "@/lib/validation/appointment";
-import { createSupabaseServiceClient } from "@/lib/supabase/admin";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { getClinic } from "@/lib/data/clinic";
 import { getEnv } from "@/lib/env";
 
@@ -11,15 +10,19 @@ export const DUPLICATE_WINDOW_MINUTES = 15;
 export type SubmitResult =
   { ok: true; duplicate: boolean } | { ok: false; status: number; error: string; fieldErrors?: Record<string, string> };
 
+const GENERIC_ERROR = "Something went wrong. Please try again or contact the clinic directly.";
+const RATE_LIMITED = "Too many requests. Please wait a few minutes or call the clinic directly.";
+
 /**
  * Validates and stores a public appointment enquiry.
  * SECURITY:
- * - clinic_id comes from server configuration (CLINIC_SLUG), never the request.
- * - status is always NEW; admin-only columns cannot be set (strict schema).
- * - the service must belong to this clinic and be active.
- * - uses the service-role client only for this single insert.
+ * - the clinic comes from server configuration (CLINIC_SLUG), never the request.
+ * - the insert happens in the database function submit_appointment(), which
+ *   validates again, forces status NEW, checks the service belongs to the
+ *   clinic, rejects duplicates and applies per-IP, per-phone and per-clinic
+ *   limits. No service-role key is involved.
  */
-export async function submitAppointment(body: unknown, now: Date = new Date()): Promise<SubmitResult> {
+export async function submitAppointment(body: unknown, clientKey: string, now: Date = new Date()): Promise<SubmitResult> {
   const env = getEnv();
   const clinic = await getClinic();
   const schema = createAppointmentSchema({ timeZone: clinic.timezone, allowInternational: env.ALLOW_INTERNATIONAL_PHONES, now });
@@ -43,62 +46,42 @@ export async function submitAppointment(body: unknown, now: Date = new Date()): 
     return { ok: false, status: 400, error: "We could not submit your request. Please try again." };
   }
 
-  const supabase = createSupabaseServiceClient();
-
-  const { data: service, error: serviceError } = await supabase
-    .from("services")
-    .select("id")
-    .eq("id", data.serviceId)
-    .eq("clinic_id", clinic.id)
-    .eq("is_active", true)
-    .maybeSingle();
-  if (serviceError) {
-    console.error("[appointments] service lookup failed", { code: serviceError.code });
-    return { ok: false, status: 500, error: "Something went wrong. Please try again or contact the clinic directly." };
-  }
-  if (!service) {
-    return {
-      ok: false,
-      status: 400,
-      error: "Please check the highlighted fields.",
-      fieldErrors: { serviceId: "Please choose a treatment." },
-    };
-  }
-
-  // Duplicate protection: same clinic + phone + date + treatment within a short window.
-  const fingerprint = createHash("sha256").update([clinic.id, data.phone, data.preferredDate, data.serviceId].join("|")).digest("hex");
-  const since = new Date(now.getTime() - DUPLICATE_WINDOW_MINUTES * 60_000).toISOString();
-  const { data: existing, error: dupError } = await supabase
-    .from("appointments")
-    .select("id")
-    .eq("submission_fingerprint", fingerprint)
-    .gte("created_at", since)
-    .limit(1);
-  if (dupError) {
-    console.error("[appointments] duplicate check failed", { code: dupError.code });
-    return { ok: false, status: 500, error: "Something went wrong. Please try again or contact the clinic directly." };
-  }
-  if (existing && existing.length > 0) {
-    return { ok: true, duplicate: true };
-  }
-
-  const { error: insertError } = await supabase.from("appointments").insert({
-    clinic_id: clinic.id,
-    patient_name: data.patientName,
-    phone: data.phone,
-    email: data.email,
-    service_id: data.serviceId,
-    preferred_date: data.preferredDate,
-    preferred_time: data.preferredTime,
-    message: data.message,
-    status: "NEW",
-    consent_at: now.toISOString(),
-    submission_fingerprint: fingerprint,
+  const supabase = createSupabasePublicClient();
+  const { data: outcome, error } = await supabase.rpc("submit_appointment", {
+    p_clinic_slug: env.CLINIC_SLUG,
+    p_patient_name: data.patientName,
+    p_phone: data.phone,
+    p_email: data.email ?? "",
+    p_service_id: data.serviceId,
+    p_preferred_date: data.preferredDate,
+    p_preferred_time: data.preferredTime,
+    p_message: data.message ?? "",
+    p_client_key: clientKey.slice(0, 200),
   });
-  if (insertError) {
+  if (error) {
     // Do not log patient details; the error code is enough to investigate.
-    console.error("[appointments] insert failed", { code: insertError.code });
-    return { ok: false, status: 500, error: "Something went wrong. Please try again or contact the clinic directly." };
+    console.error("[appointments] submit failed", { code: error.code });
+    return { ok: false, status: 500, error: GENERIC_ERROR };
   }
-  return { ok: true, duplicate: false };
+
+  switch (outcome) {
+    case "created":
+      return { ok: true, duplicate: false };
+    case "duplicate":
+      return { ok: true, duplicate: true };
+    case "rate_limited":
+      return { ok: false, status: 429, error: RATE_LIMITED };
+    case "invalid_service":
+      return {
+        ok: false,
+        status: 400,
+        error: "Please check the highlighted fields.",
+        fieldErrors: { serviceId: "Please choose a treatment." },
+      };
+    case "invalid":
+      return { ok: false, status: 400, error: "Please check the highlighted fields." };
+    default:
+      console.error("[appointments] unexpected outcome");
+      return { ok: false, status: 500, error: GENERIC_ERROR };
+  }
 }

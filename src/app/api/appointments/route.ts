@@ -1,10 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { submitAppointment } from "@/lib/appointments/submit";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/rate-limit";
 import { getEnv } from "@/lib/env";
 
 const MAX_BODY_BYTES = 8 * 1024;
-const RATE_LIMIT = { limit: 5, windowSeconds: 600 };
 
 function json(body: unknown, status: number) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -27,11 +26,6 @@ export async function POST(request: NextRequest) {
     const declaredLength = Number(request.headers.get("content-length") ?? "0");
     if (declaredLength > MAX_BODY_BYTES) return json({ ok: false, error: "Request too large." }, 413);
 
-    const allowed = await checkRateLimit("appointment", getClientIp(request.headers), RATE_LIMIT.limit, RATE_LIMIT.windowSeconds);
-    if (!allowed) {
-      return json({ ok: false, error: "Too many requests. Please wait a few minutes or call the clinic directly." }, 429);
-    }
-
     const raw = await request.text();
     if (raw.length > MAX_BODY_BYTES) return json({ ok: false, error: "Request too large." }, 413);
     let body: unknown;
@@ -41,7 +35,8 @@ export async function POST(request: NextRequest) {
       return json({ ok: false, error: "Invalid request." }, 400);
     }
 
-    const result = await submitAppointment(body);
+    // Rate limiting (per IP, per phone, per clinic) is enforced inside submit_appointment().
+    const result = await submitAppointment(body, getClientIp(request.headers));
     if (!result.ok) {
       return json({ ok: false, error: result.error, fieldErrors: result.fieldErrors }, result.status);
     }

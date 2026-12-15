@@ -1,28 +1,17 @@
 import "server-only";
-import { createHash } from "node:crypto";
-import { createSupabaseServiceClient } from "@/lib/supabase/admin";
-import { getEnv } from "@/lib/env";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
+
+export type RateLimitBucket = "appointment" | "login" | "reset";
 
 /**
- * Hashes an identifier (e.g. client IP) with a server-side salt so raw IPs are
- * never stored. Uses Node's crypto (no custom cryptography).
+ * Fixed-window rate limit stored in Postgres (works across serverless
+ * instances). Limits per bucket are defined in the database function
+ * rate_limit_hit(), which salts and hashes the identifier so raw IPs are never
+ * stored. Returns true when the request is allowed. Fails closed.
  */
-export function hashIdentifier(value: string): string {
-  return createHash("sha256").update(`${getEnv().RATE_LIMIT_SALT}:${value}`).digest("hex");
-}
-
-/**
- * Fixed-window rate limit stored in Postgres, so it works across serverless
- * instances. Returns true when the request is allowed.
- * Fails closed: if the limiter itself errors, the request is rejected.
- */
-export async function checkRateLimit(bucket: string, identifier: string, limit: number, windowSeconds: number) {
-  const supabase = createSupabaseServiceClient();
-  const { data, error } = await supabase.rpc("check_rate_limit", {
-    p_key: `${bucket}:${hashIdentifier(identifier)}`,
-    p_limit: limit,
-    p_window_seconds: windowSeconds,
-  });
+export async function checkRateLimit(bucket: RateLimitBucket, identifier: string): Promise<boolean> {
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase.rpc("rate_limit_hit", { p_bucket: bucket, p_identifier: identifier.slice(0, 200) });
   if (error) {
     console.error("[rate-limit] check failed", { code: error.code });
     return false;
@@ -33,6 +22,6 @@ export async function checkRateLimit(bucket: string, identifier: string, limit: 
 /** Best-effort client IP from proxy headers set by Vercel. */
 export function getClientIp(headers: Headers): string {
   const forwarded = headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
+  if (forwarded) return forwarded.split(",")[0].trim() || "unknown";
   return headers.get("x-real-ip") ?? "unknown";
 }

@@ -22,7 +22,7 @@ export async function loginAction(_prev: AuthFormState, formData: FormData): Pro
 
   // Brute-force protection per IP (Supabase Auth applies its own limits too).
   const ip = getClientIp(await headers());
-  if (!(await checkRateLimit("login", ip, 20, 900))) {
+  if (!(await checkRateLimit("login", ip))) {
     return { error: "Too many sign-in attempts. Please wait 15 minutes and try again." };
   }
 
@@ -54,7 +54,7 @@ export async function requestPasswordResetAction(_prev: AuthFormState, formData:
   if (!parsed.success) return { error: "Please enter a valid email address." };
 
   const ip = getClientIp(await headers());
-  if (!(await checkRateLimit("reset", ip, 5, 3600))) return neutral;
+  if (!(await checkRateLimit("reset", ip))) return neutral;
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {

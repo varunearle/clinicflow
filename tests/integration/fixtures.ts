@@ -62,32 +62,35 @@ export async function createFixtures() {
       .select()
       .single();
     if (e3) throw e3;
-    return { id: data.id, serviceId: svc.id, appointmentId: appt.id };
+    return { id: data.id, slug: data.slug, serviceId: svc.id, appointmentId: appt.id };
   }
 
-  async function user(clinicId: string, role: Role) {
+  // Staff accounts can only be created through provision_staff_user() (sign-ups are blocked by a trigger).
+  async function user(clinicSlug: string, role: Role) {
     const email = `${role.toLowerCase()}-${randomUUID().slice(0, 8)}@test.clinicflow.invalid`;
     const password = `Pw-${randomBytes(12).toString("hex")}1a`;
-    const { data, error } = await service.auth.admin.createUser({ email, password, email_confirm: true });
+    const { data: id, error } = await service.rpc("provision_staff_user", {
+      p_email: email,
+      p_password: password,
+      p_clinic_slug: clinicSlug,
+      p_role: role,
+    });
     if (error) throw error;
-    created.users.push(data.user.id);
-    const { error: e2 } = await service.from("clinic_users").insert({ clinic_id: clinicId, user_id: data.user.id, role });
-    if (e2) throw e2;
-    return { id: data.user.id, email, password, client: await signedIn(email, password) };
+    created.users.push(id);
+    return { id, email, password, client: await signedIn(email, password) };
   }
 
   const A = await clinic("A");
   const B = await clinic("B");
-  const aOwner = await user(A.id, "OWNER");
-  const aStaff = await user(A.id, "STAFF");
-  const bAdmin = await user(B.id, "ADMIN");
+  const aOwner = await user(A.slug, "OWNER");
+  const aStaff = await user(A.slug, "STAFF");
+  const bAdmin = await user(B.slug, "ADMIN");
 
   // An authenticated user with no clinic membership at all
-  const outsiderEmail = `outsider-${randomUUID().slice(0, 8)}@test.clinicflow.invalid`;
-  const outsiderPassword = `Pw-${randomBytes(12).toString("hex")}1a`;
-  const { data: od } = await service.auth.admin.createUser({ email: outsiderEmail, password: outsiderPassword, email_confirm: true });
-  created.users.push(od.user!.id);
-  const outsider = await signedIn(outsiderEmail, outsiderPassword);
+  const outsiderUser = await user(A.slug, "STAFF");
+  const { error: removeError } = await service.from("clinic_users").delete().eq("user_id", outsiderUser.id);
+  if (removeError) throw removeError;
+  const outsider = await signedIn(outsiderUser.email, outsiderUser.password);
 
   async function cleanup() {
     for (const id of created.clinics) {

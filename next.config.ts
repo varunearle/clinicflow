@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
+import { supabaseUrl } from "./src/lib/config";
 
-const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
+const supabaseHost = new URL(supabaseUrl());
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -24,16 +25,12 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
-      ...(supabaseHost
-        ? [
-            {
-              protocol: supabaseHost.protocol.replace(":", "") as "http" | "https",
-              hostname: supabaseHost.hostname,
-              port: supabaseHost.port,
-              pathname: "/storage/v1/object/public/**",
-            },
-          ]
-        : []),
+      {
+        protocol: supabaseHost.protocol.replace(":", "") as "http" | "https",
+        hostname: supabaseHost.hostname,
+        port: supabaseHost.port,
+        pathname: "/storage/v1/object/public/**",
+      },
     ],
   },
   async headers() {

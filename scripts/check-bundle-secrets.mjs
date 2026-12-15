@@ -8,9 +8,8 @@ import { join } from "node:path";
 
 const secrets = {
   SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
-  RATE_LIMIT_SALT: process.env.RATE_LIMIT_SALT,
 };
-const forbiddenStrings = ["SUPABASE_SERVICE_ROLE_KEY", "RATE_LIMIT_SALT", "service_role", "sb_secret_"];
+const forbiddenStrings = ["SUPABASE_SERVICE_ROLE_KEY", "service_role", "sb_secret_"];
 
 function* walk(dir) {
   for (const name of readdirSync(dir)) {

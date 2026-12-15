@@ -12,8 +12,12 @@ export const DEMO_CLINIC_ID = "00000000-0000-4000-8000-000000000001";
 export async function createStaffUser(role: "OWNER" | "ADMIN" | "STAFF") {
   const email = `e2e-${role.toLowerCase()}-${randomUUID().slice(0, 8)}@test.clinicflow.invalid`;
   const password = `E2e-${randomBytes(10).toString("hex")}9z`;
-  const { data, error } = await service.auth.admin.createUser({ email, password, email_confirm: true });
+  const { data: id, error } = await service.rpc("provision_staff_user", {
+    p_email: email,
+    p_password: password,
+    p_clinic_slug: "demo-dental",
+    p_role: role,
+  });
   if (error) throw error;
-  await service.from("clinic_users").insert({ clinic_id: DEMO_CLINIC_ID, user_id: data.user.id, role });
-  return { id: data.user.id, email, password, remove: () => service.auth.admin.deleteUser(data.user.id) };
+  return { id: id as string, email, password, remove: () => service.auth.admin.deleteUser(id as string) };
 }

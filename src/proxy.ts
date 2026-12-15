@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { supabaseAnonKey, supabaseUrl as getSupabaseUrl } from "@/lib/config";
 
 /**
  * Runs before every page request:
@@ -14,7 +15,7 @@ const PUBLIC_ADMIN_PATHS = ["/admin/login", "/admin/forgot-password"];
 
 function buildCsp(nonce: string): string {
   const isDev = process.env.NODE_ENV === "development";
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const supabaseUrl = getSupabaseUrl();
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
@@ -43,8 +44,8 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request: { headers: requestHeaders } });
 
   const { pathname } = request.nextUrl;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = getSupabaseUrl();
+  const key = supabaseAnonKey();
 
   if (pathname.startsWith("/admin") && url && key) {
     const supabase = createServerClient(url, key, {

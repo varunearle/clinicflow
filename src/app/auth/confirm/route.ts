@@ -13,6 +13,15 @@ export async function GET(request: NextRequest) {
   const nextParam = searchParams.get("next") ?? "/admin";
   const next = ALLOWED_NEXT.has(nextParam) ? nextParam : "/admin";
 
+  // PKCE flow (Supabase's default email templates): exchange the one-time code.
+  const code = searchParams.get("code");
+  if (code) {
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) return NextResponse.redirect(new URL(next, request.url));
+  }
+
+  // Token-hash flow (ClinicFlow's custom email templates).
   if (tokenHash && type && ALLOWED_TYPES.has(type)) {
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
