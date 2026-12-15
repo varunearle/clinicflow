@@ -19,18 +19,20 @@ Integration and e2e tests create their own clinics, users and records and delete
 
 ## Latest results (15 December 2026, local Supabase + local production build)
 
-| Check                                     | Result                      |
-| ----------------------------------------- | --------------------------- |
-| TypeScript (`strict`)                     | Pass                        |
-| ESLint                                    | Pass                        |
-| Production build                          | Pass                        |
-| Unit tests (Vitest)                       | **43 / 43 passed**          |
-| Integration tests (Vitest, real Supabase) | **42 / 42 passed**          |
-| End-to-end tests (Playwright, Chrome)     | **21 / 21 passed**          |
-| Browser bundle secret scan                | Pass (22 files, no secrets) |
-| `npm audit`                               | 0 vulnerabilities           |
+| Check                                     | Result                                                      |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| TypeScript (`strict`)                     | Pass                                                        |
+| ESLint                                    | Pass                                                        |
+| Production build                          | Pass                                                        |
+| Unit tests (Vitest)                       | **52 / 52 passed**                                          |
+| Integration tests (Vitest, real Supabase) | **44 / 44 passed**                                          |
+| End-to-end tests (Playwright, Chrome)     | **32 / 32 passed** (incl. axe-core WCAG 2.1 AA on 11 pages) |
+| Browser bundle secret scan                | Pass (22 files, no secrets)                                 |
+| `npm audit`                               | 0 vulnerabilities                                           |
 
-Production deployment checks are recorded in the handover once the live Supabase project and Vercel deployment exist.
+Live production (15 December 2026, https://clinicflow-3uok.vercel.app): booking → admin → status/notes → delete → logout flow, clinic settings edit (and restore), demo contact dialogs, 5 viewport widths, no console errors: all passed.
+
+Lighthouse 13.8 on the live home page (single runs, so expect a few points of variation): mobile performance 94, desktop performance 100; accessibility 100, best practices 100 on both. SEO 69 is intentional: demo pages carry `noindex`. Real clinics (`is_demo = false`) are indexable. Desktop CLS went from 0.35 to 0 after the streaming fix; server response time from 1 to 3 s to about 0.5 s after moving functions to Mumbai.
 
 ## What is covered
 
