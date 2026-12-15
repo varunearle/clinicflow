@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
@@ -27,8 +28,9 @@ export function roleAtLeast(role: ClinicRole, minimum: ClinicRole): boolean {
  * - Loads the caller's clinic membership from the database (never from the
  *   browser). The clinic id used for all later queries comes from here.
  * RLS enforces the same rules again in the database.
+ * Cached per request so layout and page share one lookup.
  */
-export async function getAdminContext(): Promise<AdminContext | null> {
+export const getAdminContext = cache(async function getAdminContext(): Promise<AdminContext | null> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -53,7 +55,7 @@ export async function getAdminContext(): Promise<AdminContext | null> {
     role: membership.role,
     supabase,
   };
-}
+});
 
 /** For pages: redirects to the login page when there is no valid membership. */
 export async function requireAdmin(minimumRole: ClinicRole = "STAFF"): Promise<AdminContext> {

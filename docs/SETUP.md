@@ -18,6 +18,7 @@ Migrations live in `supabase/migrations/` and must be applied in order:
 | `20261214000002_rls_policies.sql`             | Row Level Security, grants, helper functions, rate-limit function, stats function              |
 | `20261214000003_storage.sql`                  | Storage buckets with size and MIME limits, storage policies                                    |
 | `20261214000004_public_rpc_and_hardening.sql` | Public enquiry and rate-limit functions, sign-up lockdown trigger, staff provisioning function |
+| `20261215000005_clinic_branding.sql`          | Per-clinic brand colour                                                                        |
 
 Option A, Supabase CLI (recommended):
 
@@ -118,7 +119,7 @@ Alternatively, run the script from your own machine, never from a browser, with 
 node --env-file=.env.production.local scripts/provision-admin.mjs --email owner@clinic.com --clinic demo-dental --role OWNER
 ```
 
-The script creates the account with a random temporary password and prints it **once**. Share it with the owner through a secure channel; they should change it immediately in **Profile settings**.
+The script creates the account with a random temporary password and prints it **once**. Share it with the owner through a secure channel; they should change it immediately in **Account settings**.
 
 Roles:
 

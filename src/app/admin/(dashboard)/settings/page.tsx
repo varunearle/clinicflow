@@ -7,7 +7,7 @@ export default async function SettingsPage() {
   const ctx = await requireAdmin();
   return (
     <>
-      <PageHeader title="Profile settings" description="Your account and access." />
+      <PageHeader title="Account settings" description="Your account and access." />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5 sm:p-6">
           <h2 className="font-sans text-base font-semibold">Account</h2>

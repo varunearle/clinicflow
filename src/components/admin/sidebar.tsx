@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { CalendarDays, LayoutDashboard, LogOut, Menu, Settings, X, ExternalLink } from "lucide-react";
+import { Building2, CalendarDays, LayoutDashboard, LogOut, Menu, Settings, X, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/app/admin/auth-actions";
 
 const LINKS = [
   { href: "/admin", label: "Overview", Icon: LayoutDashboard, exact: true },
   { href: "/admin/appointments", label: "Appointments", Icon: CalendarDays },
-  { href: "/admin/settings", label: "Profile settings", Icon: Settings },
+  { href: "/admin/clinic", label: "Clinic settings", Icon: Building2 },
+  { href: "/admin/settings", label: "Account settings", Icon: Settings },
 ];
 
 export function AdminSidebar({ clinicName, email, role }: { clinicName: string; email: string | null; role: string }) {

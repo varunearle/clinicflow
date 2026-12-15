@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { DemoContactButtons } from "@/components/site/demo-contact";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -307,7 +308,9 @@ export function ContactSection({ clinic }: { clinic: Clinic }) {
             ) : null}
             {!hasDirectContact ? (
               <li className="bg-surface text-muted rounded-lg p-4 text-sm">
-                Phone, WhatsApp and email details appear here once the clinic adds them. You can request an appointment online at any time.
+                {clinic.is_demo
+                  ? "Sample clinic: no real phone, WhatsApp or email is shown. The Demo buttons below show what patients see on a live clinic website."
+                  : "Phone, WhatsApp and email details appear here once the clinic adds them. You can request an appointment online at any time."}
               </li>
             ) : null}
           </ul>
@@ -315,6 +318,7 @@ export function ContactSection({ clinic }: { clinic: Clinic }) {
             <ButtonLink href="/book" variant="secondary">
               Book Appointment
             </ButtonLink>
+            {clinic.is_demo && !whatsapp && !tel ? <DemoContactButtons greeting={clinic.whatsapp_message} /> : null}
             {whatsapp ? (
               <ButtonLink href={whatsapp} variant="whatsapp" external>
                 <MessageCircle className="size-4" aria-hidden="true" />

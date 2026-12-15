@@ -50,7 +50,7 @@ async function loginOk(page: Page, email: string, password: string) {
 }
 
 test("unauthenticated visitors are redirected away from admin pages", async ({ page, request }) => {
-  for (const path of ["/admin", "/admin/appointments", `/admin/appointments/${apptId}`, "/admin/settings"]) {
+  for (const path of ["/admin", "/admin/appointments", `/admin/appointments/${apptId}`, "/admin/settings", "/admin/clinic"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/admin\/login$/);
   }

@@ -60,9 +60,11 @@ export async function proxy(request: NextRequest) {
         },
       },
     });
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // getClaims() refreshes an expired session and verifies the JWT signature
+    // (locally when the project uses asymmetric signing keys). Pages and
+    // actions still call getUser() + a membership lookup before showing data.
+    const { data: claimsData } = await supabase.auth.getClaims();
+    const user = claimsData?.claims?.sub ? claimsData.claims : null;
 
     const isPublicAdminPath = PUBLIC_ADMIN_PATHS.some((p) => pathname === p);
     if (!user && !isPublicAdminPath) {

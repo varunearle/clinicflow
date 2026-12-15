@@ -4,7 +4,7 @@ Version one deliberately keeps scope tight. These are known gaps, not hidden fai
 
 ## Product scope
 
-- **Clinic content is edited in Supabase, not in the dashboard.** The database, RLS and storage policies already support OWNER/ADMIN editing of clinic profile, services, doctors, gallery and testimonials, but the dashboard has no editing screens yet. Content is managed through the Supabase Table Editor or SQL.
+- **Doctors, treatments, photos and testimonials are edited in Supabase.** Clinic profile, contact details, opening hours and brand colour are edited in Admin > Clinic settings. The database, RLS and storage policies already support OWNER/ADMIN editing of the rest, but the dashboard has no screens for them yet; use the Supabase Table Editor (see CUSTOMIZING.md).
 - **One clinic per deployment.** The public site shows the clinic in `CLINIC_SLUG`. Serving several clinics from one deployment (by domain or path) is a straightforward next step.
 - **A staff user belongs to one clinic in the dashboard.** If a user is a member of several clinics, the dashboard uses their first membership. There is no clinic switcher.
 - **No team management screen.** Staff are added and removed with the provisioning scripts.
@@ -28,5 +28,4 @@ Version one deliberately keeps scope tight. These are known gaps, not hidden fai
 ## Testing environment notes
 
 - Automated tests ran against a local Supabase stack (same migrations) and a local production build. In the build sandbox, remote images from images.unsplash.com could not be fetched (network policy), so image rendering was not verified there; it is checked as part of the live deployment.
-- Lighthouse / Core Web Vitals scores have not been measured yet; no score is claimed.
 - The password-reset email link itself was not exercised end to end (email delivery needs SMTP); the request step and the no-enumeration behaviour are tested.

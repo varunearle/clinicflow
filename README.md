@@ -32,6 +32,9 @@ npm run dev                   # http://localhost:3000, admin at /admin
 | [docs/TESTING.md](docs/TESTING.md)                     | How to run every check, and the latest results                                                             |
 | [docs/DEMO-GUIDE.md](docs/DEMO-GUIDE.md)               | A short script for demonstrating ClinicFlow to a clinic                                                    |
 | [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md) | What is not in version one, and open issues                                                                |
+| [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md)             | Onboarding a new clinic, branding, per-clinic deployments                                                  |
+| [docs/AUDIT.md](docs/AUDIT.md)                         | Audit findings and what was fixed                                                                          |
+| [docs/HANDOVER.md](docs/HANDOVER.md)                   | Live URLs, admin access, test results, manual steps                                                        |
 
 ## Project layout
 

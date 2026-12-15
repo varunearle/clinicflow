@@ -24,7 +24,7 @@ export function SiteHeader({ clinicName, logoUrl }: { clinicName: string; logoUr
   return (
     <header className="border-border/80 sticky top-0 z-40 border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[72px] lg:px-8">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label={`${clinicName} home`}>
+        <Link href="/" className="flex min-w-0 items-center gap-2.5">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logoUrl} alt="" className="h-9 w-9 rounded-lg object-contain" />

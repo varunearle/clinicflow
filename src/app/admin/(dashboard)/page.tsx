@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Alert } from "@/components/ui/alert";
 import { ArrowRight, CalendarClock, Inbox, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
 import { Card } from "@/components/ui/card";
@@ -17,9 +18,9 @@ export default async function AdminOverviewPage({ searchParams }: { searchParams
     <>
       <PageHeader title="Overview" description="Appointment requests for your clinic." />
       {error === "forbidden" ? (
-        <p role="alert" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        <Alert tone="warning" className="mb-6">
           Your role does not have access to that page.
-        </p>
+        </Alert>
       ) : null}
 
       <section aria-labelledby="totals-heading">

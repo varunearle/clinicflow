@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Alert } from "@/components/ui/alert";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ChevronLeft, ChevronRight, Search, Inbox } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
 import { Card } from "@/components/ui/card";
@@ -42,9 +44,9 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
         description={`${total} ${total === 1 ? "request" : "requests"}${hasFilters ? " match your filters" : ""}`}
       />
       {raw.deleted ? (
-        <p role="status" className="mb-4 rounded-lg border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+        <Alert tone="success" className="mb-4">
           The record was deleted.
-        </p>
+        </Alert>
       ) : null}
 
       <Card className="mb-5 p-4">
@@ -102,14 +104,10 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
       </Card>
 
       {rows.length === 0 ? (
-        <Card className="flex flex-col items-center px-6 py-14 text-center">
-          <Inbox className="text-navy-300 size-10" aria-hidden="true" />
-          <p className="text-navy-900 mt-3 font-semibold">
-            {hasFilters ? "No appointments match these filters" : "No appointment requests yet"}
-          </p>
-          <p className="text-muted mt-1 text-sm">
+        <Card>
+          <EmptyState Icon={Inbox} title={hasFilters ? "No appointments match these filters" : "No appointment requests yet"}>
             {hasFilters ? "Try clearing or changing the filters." : "New requests from the website will appear here."}
-          </p>
+          </EmptyState>
         </Card>
       ) : (
         <>

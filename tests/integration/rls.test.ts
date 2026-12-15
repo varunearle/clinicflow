@@ -220,6 +220,26 @@ describe("roles and privilege escalation", () => {
     expect(ownerView.data!.every((r) => r.clinic_id === f.A.id)).toBe(true);
   });
 
+  it("clinic settings: OWNER/ADMIN can edit their own clinic, STAFF cannot", async () => {
+    const own = await f.aOwner.client
+      .from("clinics")
+      .update({ brand_color: "#1d4ed8", phone: "+91 80 0000 0000" })
+      .eq("id", f.A.id)
+      .select("brand_color");
+    expect(own.error).toBeNull();
+    expect(own.data).toEqual([{ brand_color: "#1d4ed8" }]);
+    const staff = await f.aStaff.client.from("clinics").update({ phone: "+91 80 1111 1111" }).eq("id", f.A.id).select();
+    expect(staff.data ?? []).toHaveLength(0);
+    const { data: after } = await service.from("clinics").select("phone").eq("id", f.A.id).single();
+    expect(after!.phone).toBe("+91 80 0000 0000");
+  });
+
+  it("clinic settings: nobody can change slug, demo flag or id, and brand colour must be a hex colour", async () => {
+    expect((await f.aOwner.client.from("clinics").update({ slug: "hijack" }).eq("id", f.A.id)).error).not.toBeNull();
+    expect((await f.aOwner.client.from("clinics").update({ is_demo: true }).eq("id", f.A.id)).error).not.toBeNull();
+    expect((await f.aOwner.client.from("clinics").update({ brand_color: "red; background:url(x)" }).eq("id", f.A.id)).error).not.toBeNull();
+  });
+
   it("ADMIN of clinic B can delete in clinic B only", async () => {
     const { data: extra } = await service
       .from("appointments")
